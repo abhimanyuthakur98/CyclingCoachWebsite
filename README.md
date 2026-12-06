@@ -1,40 +1,69 @@
 # Sherpa Cycling — Ashish Sherpa
 
-A local-first coaching website with a responsive public site, rider registration/login, coaching package requests, private coach/rider messages, and a protected coach workspace. Built with Node.js, SQLite, and plain HTML/CSS/JavaScript; install the JWT verification dependency once with `npm install`.
+A responsive coaching website built with **Next.js 16, React 19, TypeScript, Zod, SWR, and SQLite**. Includes rider accounts, coaching requests, private messages, Google/Apple sign-in support, and a protected coach workspace.
 
 ## Run locally
 
-Requires Node.js 22.13 or later (tested on 22.18). Run `npm install` once, then `npm start` from this folder, then open http://localhost:3100. Alternatively double-click `Start-Website.cmd`. Keep the terminal running; Ctrl+C stops the server. The server binds only to this computer's loopback interface.
+Requires Node.js 22.13 or later. From this folder:
 
-## Set up the coach account
+```powershell
+npm ci
+npm run build
+npm start
+```
 
-Run `powershell -ExecutionPolicy Bypass -File scripts/create-admin.ps1` and enter the coach email and a password of at least 12 characters. Then use the site's normal Log in button. Coach accounts show a **Coach workspace** button. Running the script again for the same email resets its password. There are no default admin credentials. Registration on the website creates rider accounts only.
+Open http://localhost:3100. For development with live updates, use `npm run dev` instead of build/start. Alternatively double-click `Start-Website.cmd`, which builds and starts the production app. The server binds to this computer only; the responsive design supports phones, but a phone cannot reach this computer's localhost address.
 
-The workspace supports creating/editing packages, price and billing period, feature lists, offer labels, publishing/unpublishing, reviewing requests, updating request status, and private messages to every registered rider. A plan request records interest; it does not collect payment or constitute a paid subscription. Messages are refreshed manually and have no email notifications.
+## Coach account
 
-## Data and development
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/create-admin.ps1
+```
 
-- `server.js`: HTTP API, authorization, database schema, and seed packages.
-- `public/index.html`: marketing content, forms, and page structure.
-- `public/style.css`: responsive visual system.
-- `public/app.js`: rider and coach interfaces.
-- `data/coaching.sqlite`: persistent local data, ignored by Git. Back up the entire data folder while the server is stopped. Never commit customer data.
-- `npm test`: isolated API integration tests; does not touch the normal database.
+Enter the coach email and a password of at least 12 characters, then use the normal login. Repeating the script for that email resets its password. There are no default admin credentials. Website registration creates rider accounts only.
 
-Passwords are salted and hashed using scrypt. Sessions are random, expiring, HttpOnly/SameSite cookies. Server checks protect admin actions and message ownership. Authentication attempts are rate-limited. Same-origin checks protect browser mutations. Submitted content is escaped before rendering.
+The coach can create/edit packages, features, prices, billing periods, offers and publication status; approve/decline/complete requests; and message every rider. Plan selection records interest and does not collect payment. Open message threads refresh every 15 seconds; older messages can be loaded in batches of 100. Email notifications are not configured.
 
-## Content for customer review
+## Architecture
 
-The three seed packages, INR prices, features, and offer labels are illustrative and visibly labelled. Confirm them with Ashish. His biography, credentials, portrait, contact information, and business policies still need approved content. No testimonials, performance claims, or credentials have been invented.
+| Layer | Implementation |
+| --- | --- |
+| Pages and routing | Next.js App Router, server-rendered public content and plan cards, authenticated dashboard route |
+| Interactive UI | React components with TypeScript; auth dialog loaded on demand |
+| Data fetching | SWR caching, deduplication, focus refresh, and message polling |
+| API | Next.js API adapter in `pages/api/[...path].ts`; typed handlers in `lib/api.ts` |
+| Validation | Shared Zod schemas in `lib/validation.ts` |
+| Persistence | Existing SQLite database, WAL mode, parameterized queries and indexes in `lib/db.ts` |
+| Authentication | Asynchronous scrypt password verification, HttpOnly sessions, server-side role and ownership checks |
+| Social login | Existing tested OAuth/OpenID Connect module using `jose`; see [SOCIAL-LOGIN.md](SOCIAL-LOGIN.md) |
+| Assets | Next Image responsive AVIF/WebP generation; bundled fonts; SVG favicon |
 
-The hero uses a bundled Unsplash photograph (illustrative cycling imagery, not Ashish): https://images.unsplash.com/photo-1517649763962-0c623066013b. Typography uses Google Fonts with local font fallbacks. Replace the photograph with customer-approved imagery before publication.
+The API adapter preserves the Node request stream for Apple's form-post callback and bounded body reads. Server Components do not expose database or secrets to browser bundles. Styling remains in `app/globals.css`, retaining the established visual identity without adding a second styling framework.
 
-## Before public deployment
+## Data compatibility
 
-This version is intentionally local. Choose a Node hosting environment with durable disk for SQLite, or migrate the data layer to a managed database. Configure HTTPS, secure cookies, trusted origin/host configuration, a production authentication limiter and password recovery/email verification, backups, monitoring, privacy/terms and consent requirements, and approved coach content. Review security before exposing real customer accounts. Payments, training-platform integrations, automated email, workout calendars, and notification delivery are not included. They can be added as separate modules after scope confirmation.
+The modernization reuses `data/coaching.sqlite` without recreating tables or deleting records. Existing password hashes, users, sessions, plans, requests, messages and social identities continue to work. New indexes and the persistent login-attempt table are additive. Database calls live behind `lib/db.ts` / `lib/api.ts`, allowing a deliberate future PostgreSQL migration.
 
-The repository was cloned from https://github.com/abhimanyuthakur98/CyclingCoachWebsite. The website runs locally; pushing its source to GitHub does not deploy it.
+Back up the data folder while the application is stopped. The database, credentials, private keys, logs, dependencies and build output are excluded from Git. `.env.example` contains configuration names only.
 
-## Social sign-in and mobile support
+## Checks
 
-See [SOCIAL-LOGIN.md](SOCIAL-LOGIN.md) to enable Google and Apple. Buttons are present but require provider configuration. Apple requires an HTTPS domain. The site includes mobile navigation, stacked dashboards and packages, touch-sized controls, responsive dialogs, and a branded SVG favicon.
+```powershell
+npm run typecheck
+npm test
+npm run build
+npm run format:check
+npm run test:production
+```
+
+Tests run against temporary databases and cover account workflows, plan management, message ownership, authorization, OAuth token verification, browser state binding, nonce/audience checks, and account takeover prevention. Real Google/Apple sign-in requires your credentials; Apple requires an HTTPS domain. The API test harness runs the same handler as Next.js.
+
+`test:production` requires a completed build and repeats the workflows against the actual Next.js server, including server-rendered pages and protected-dashboard redirects. A compatibility test verifies legacy accounts, hashes, sessions and custom packages. GitHub Actions runs these checks on pushes and pull requests.
+
+## Customer review and deployment
+
+Package prices/features are illustrative and marked as samples. Ashish's biography, credentials, portrait, contact information and policies still need approved content. The bundled cycling photo is illustrative, not Ashish: https://images.unsplash.com/photo-1517649763962-0c623066013b.
+
+For deployment use a Node host with durable SQLite storage or migrate to a managed database. Set `APP_URL`, HTTPS and provider callback URLs, configure backups, recovery/email-verification flows, monitoring and approved business policies. Do not deploy this SQLite version to an ephemeral filesystem. No payment processing, training-platform integrations or public deployment are included.
+
+Source repository: https://github.com/abhimanyuthakur98/CyclingCoachWebsite.
