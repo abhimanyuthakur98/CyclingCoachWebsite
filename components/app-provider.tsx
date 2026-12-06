@@ -29,9 +29,11 @@ export function useApp() {
 }
 export function AppProvider({
   initialUser,
+  accountsAvailable = true,
   children,
 }: {
   initialUser: User | null;
+  accountsAvailable?: boolean;
   children: ReactNode;
 }) {
   const [user, setUser] = useState(initialUser),
@@ -44,11 +46,11 @@ export function AppProvider({
   const loginRequested = searchParams?.has("login") ?? false;
   const handled = useRef(false);
   useEffect(() => {
-    if (loginRequested) {
+    if (loginRequested && accountsAvailable) {
       setAuth("login");
       router.replace("/", { scroll: false });
     }
-  }, [loginRequested, router]);
+  }, [loginRequested, router, accountsAvailable]);
   useEffect(() => setUser(initialUser), [initialUser]);
   const notify = useCallback((text: string) => setNotice(text), []);
   useEffect(() => {
@@ -63,6 +65,12 @@ export function AppProvider({
     router.refresh();
   }
   async function choosePlan(id: number) {
+    if (!accountsAvailable) {
+      notify(
+        "Coaching requests are not available yet. Please check back soon.",
+      );
+      return;
+    }
     if (!user) {
       setPendingPlan(id);
       setAuthError("");
@@ -145,6 +153,10 @@ export function AppProvider({
           notify,
           logout,
           openAuth: (mode = "signup", plan) => {
+            if (!accountsAvailable) {
+              notify("Accounts are not available yet. Please check back soon.");
+              return;
+            }
             setPendingPlan(plan);
             setAuthError("");
             setAuth(mode);

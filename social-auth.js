@@ -1,6 +1,7 @@
 import { randomBytes, createHash } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify, SignJWT, importPKCS8 } from "jose";
 import { readFileSync } from "node:fs";
+import { appOrigin } from "./lib/app-origin.js";
 
 const providers = {
   google: {
@@ -21,10 +22,17 @@ export function createSocialAuth(
   db,
   { env = process.env, fetchImpl = fetch, verifyToken } = {},
 ) {
-  db.exec(`CREATE TABLE IF NOT EXISTS identities(provider TEXT,subject TEXT,user_id INTEGER REFERENCES users(id),PRIMARY KEY(provider,subject));
- CREATE TABLE IF NOT EXISTS oauth_states(state TEXT PRIMARY KEY,provider TEXT,nonce TEXT,verifier TEXT,expires INTEGER,plan_id INTEGER);`);
-  const origin = new URL(env.APP_URL || `http://localhost:${env.PORT || 3100}`)
-    .origin;
+  let schemaReady;
+  const ensureSchema = () =>
+    (schemaReady ??= Promise.resolve(
+      db.exec(
+        `CREATE TABLE IF NOT EXISTS identities(provider TEXT,subject TEXT,user_id INTEGER REFERENCES users(id),PRIMARY KEY(provider,subject)); CREATE TABLE IF NOT EXISTS oauth_states(state TEXT PRIMARY KEY,provider TEXT,nonce TEXT,verifier TEXT,expires INTEGER,plan_id INTEGER);`,
+      ),
+    ).catch((error) => {
+      schemaReady = undefined;
+      throw error;
+    }));
+  const origin = appOrigin(env);
   const secure = origin.startsWith("https:");
   const keys = Object.fromEntries(
     Object.entries(providers).map(([name, p]) => [
@@ -63,13 +71,11 @@ export function createSocialAuth(
       ]),
     );
   }
-  function session(res, userId) {
+  async function session(res, userId) {
     const token = random();
-    db.prepare("INSERT INTO sessions VALUES(?,?,?)").run(
-      token,
-      userId,
-      Date.now() + 604800000,
-    );
+    await db
+      .prepare("INSERT INTO sessions VALUES(?,?,?)")
+      .run(token, userId, Date.now() + 604800000);
     res.setHeader(
       "Set-Cookie",
       `session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${secure ? "; Secure" : ""}`,
@@ -112,6 +118,7 @@ export function createSocialAuth(
     const cookieName = "oauth_" + name;
     try {
       if (!available(name)) throw Error("unavailable");
+      await ensureSchema();
       if (action === "start") {
         if (req.method !== "GET") throw Error("invalid");
         // Always begin on the configured origin so state and session cookies share a host.
@@ -119,19 +126,23 @@ export function createSocialAuth(
           redirect(origin + url.pathname + url.search);
           return true;
         }
-        db.prepare("DELETE FROM oauth_states WHERE expires<?").run(Date.now());
+        await db
+          .prepare("DELETE FROM oauth_states WHERE expires<?")
+          .run(Date.now());
         const state = random(),
           nonce = random(),
           verifier = random();
         const planId = Number(url.searchParams.get("plan")) || null;
-        db.prepare("INSERT INTO oauth_states VALUES(?,?,?,?,?,?)").run(
-          state,
-          name,
-          nonce,
-          verifier,
-          Date.now() + 600000,
-          Number.isSafeInteger(planId) ? planId : null,
-        );
+        await db
+          .prepare("INSERT INTO oauth_states VALUES(?,?,?,?,?,?)")
+          .run(
+            state,
+            name,
+            nonce,
+            verifier,
+            Date.now() + 600000,
+            Number.isSafeInteger(planId) ? planId : null,
+          );
         res.setHeader(
           "Set-Cookie",
           `${cookieName}=${state}; HttpOnly; Path=/api/auth/${name}; Max-Age=600; SameSite=${name === "apple" ? "None" : "Lax"}${secure ? "; Secure" : ""}`,
@@ -178,13 +189,12 @@ export function createSocialAuth(
           .find((c) => c.startsWith(cookieName + "="))
           ?.slice(cookieName.length + 1);
       if (!state || cookie !== state) throw Error("invalid");
-      const flow = db
+      const flow = await db
         .prepare(
-          "SELECT * FROM oauth_states WHERE state=? AND provider=? AND expires>?",
+          "DELETE FROM oauth_states WHERE state=? AND provider=? AND expires>? RETURNING *",
         )
         .get(state, name, Date.now());
       if (!flow) throw Error("invalid");
-      db.prepare("DELETE FROM oauth_states WHERE state=?").run(state);
       res.setHeader(
         "Set-Cookie",
         `${cookieName}=; HttpOnly; Path=/api/auth/${name}; Max-Age=0; SameSite=${name === "apple" ? "None" : "Lax"}${secure ? "; Secure" : ""}`,
@@ -222,7 +232,7 @@ export function createSocialAuth(
         !payload.sub
       )
         throw Error("invalid");
-      let identity = db
+      let identity = await db
         .prepare(
           "SELECT user_id FROM identities WHERE provider=? AND subject=?",
         )
@@ -237,7 +247,7 @@ export function createSocialAuth(
           throw Error("email");
         const email = payload.email.toLowerCase();
         // Never grant access to an existing account solely by matching its email.
-        if (db.prepare("SELECT id FROM users WHERE email=?").get(email))
+        if (await db.prepare("SELECT id FROM users WHERE email=?").get(email))
           throw Error("existing");
         let displayName =
           typeof payload.name === "string"
@@ -253,24 +263,18 @@ export function createSocialAuth(
                 .slice(0, 100) || "Rider";
           } catch {}
         }
-        db.exec("BEGIN");
-        try {
-          const result = db
+        identity = await inTransaction(db, async (tx) => {
+          const result = await tx
             .prepare("INSERT INTO users(name,email,password) VALUES(?,?,'')")
             .run(displayName, email);
-          identity = { user_id: Number(result.lastInsertRowid) };
-          db.prepare("INSERT INTO identities VALUES(?,?,?)").run(
-            name,
-            payload.sub,
-            identity.user_id,
-          );
-          db.exec("COMMIT");
-        } catch (e) {
-          db.exec("ROLLBACK");
-          throw e;
-        }
+          const created = { user_id: Number(result.lastInsertRowid) };
+          await tx
+            .prepare("INSERT INTO identities VALUES(?,?,?)")
+            .run(name, payload.sub, created.user_id);
+          return created;
+        });
       }
-      session(res, identity.user_id);
+      await session(res, identity.user_id);
       redirect(
         origin + "/#signed-in" + (flow.plan_id ? "&plan=" + flow.plan_id : ""),
       );
@@ -286,4 +290,18 @@ export function createSocialAuth(
     }
   }
   return { handle, status, session, origin, secure };
+}
+
+// Native SQLite support is retained for the OAuth unit-test fixtures.
+async function inTransaction(db, work) {
+  if (db.transaction) return db.transaction(work);
+  db.exec("BEGIN");
+  try {
+    const result = await work(db);
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }

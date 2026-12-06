@@ -7,7 +7,7 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 export default async function DashboardPage() {
-  const user = getUser((await cookies()).get("session")?.value);
+  const user = await getUser((await cookies()).get("session")?.value);
   if (!user) redirect("/?login=1");
   return <Dashboard user={user} />;
 }

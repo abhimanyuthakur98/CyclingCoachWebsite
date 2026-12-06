@@ -44,9 +44,18 @@ test("existing SQLite users, password hashes, sessions and custom plans survive 
         "tsx",
         "--input-type=module",
         "-e",
-        `import {db,getPlans,getUser} from './lib/db.ts';import {verifyPassword} from './lib/password.ts';console.log(JSON.stringify({user:getUser('legacy-session'),plans:getPlans(),valid:await verifyPassword('legacy-password-123',db.prepare('SELECT password FROM users WHERE id=7').get().password)}));db.close();`,
+        `import {db,getPlans,getUser} from './lib/db.ts';import {verifyPassword} from './lib/password.ts';console.log(JSON.stringify({user:await getUser('legacy-session'),plans:await getPlans(),valid:await verifyPassword('legacy-password-123',(await db.prepare('SELECT password FROM users WHERE id=7').get()).password)}));await db.close();`,
       ],
-      { env: { ...process.env, DATA_DIR: dir }, encoding: "utf8" },
+      {
+        env: {
+          ...process.env,
+          DATA_DIR: dir,
+          VERCEL: "",
+          TURSO_DATABASE_URL: "",
+          TURSO_AUTH_TOKEN: "",
+        },
+        encoding: "utf8",
+      },
     );
     assert.equal(result.status, 0, result.stderr);
     const data = JSON.parse(result.stdout);

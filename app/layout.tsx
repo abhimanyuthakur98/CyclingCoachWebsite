@@ -6,11 +6,12 @@ import "@fontsource/dm-sans/latin-600.css";
 import "@fontsource/dm-sans/latin-700.css";
 import "@fontsource/barlow-condensed/latin-800.css";
 import "./globals.css";
-import { getUser } from "@/lib/db";
+import { getUser, databaseConfigured } from "@/lib/db";
+import { appOrigin } from "@/lib/app-origin";
 import { AppProvider } from "@/components/app-provider";
 import { Header, Brand } from "@/components/header";
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL || "http://localhost:3100"),
+  metadataBase: new URL(appOrigin()),
   title: {
     default: "Sherpa Cycling — Every ride. A stronger you.",
     template: "%s | Sherpa Cycling",
@@ -34,22 +35,31 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = getUser((await cookies()).get("session")?.value);
+  const user = await getUser((await cookies()).get("session")?.value);
   return (
     <html lang="en">
       <body>
-        <AppProvider initialUser={user}>
+        <AppProvider
+          initialUser={user}
+          accountsAvailable={databaseConfigured()}
+        >
           <a className="skip" href="#main">
             Skip to content
           </a>
           <Header />
-          <main id="main">{children}</main>
+          <main id="main">
+            {!databaseConfigured() && (
+              <p className="service-notice" role="status">
+                Preview: accounts, coaching requests, and messaging are not
+                available yet.
+              </p>
+            )}
+            {children}
+          </main>
           <footer>
             <Brand />
             <span>Every ride has a reason.</span>
-            <small>
-              © {new Date().getFullYear()} Ashish Sherpa · Local preview
-            </small>
+            <small>© {new Date().getFullYear()} Ashish Sherpa</small>
           </footer>
         </AppProvider>
       </body>

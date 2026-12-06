@@ -1,0 +1,10 @@
+export const schema = `CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT NOT NULL,email TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'rider',goals TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER REFERENCES users(id),expires INTEGER);
+CREATE TABLE IF NOT EXISTS plans(id INTEGER PRIMARY KEY,name TEXT,description TEXT,price INTEGER,period TEXT,features TEXT,offer TEXT,active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY,user_id INTEGER REFERENCES users(id),plan_id INTEGER REFERENCES plans(id),status TEXT DEFAULT 'Pending',created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,user_id INTEGER REFERENCES users(id),sender_id INTEGER REFERENCES users(id),body TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires);
+CREATE INDEX IF NOT EXISTS idx_requests_user ON requests(user_id,plan_id,status);
+CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(user_id,id);
+CREATE TABLE IF NOT EXISTS login_attempts(key TEXT PRIMARY KEY,count INTEGER,expires INTEGER);`;

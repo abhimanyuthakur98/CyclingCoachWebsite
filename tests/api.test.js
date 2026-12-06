@@ -9,6 +9,9 @@ const port = 13000 + Math.floor(Math.random() * 10000);
 let child;
 const env = {
   ...process.env,
+  VERCEL: "",
+  TURSO_DATABASE_URL: "",
+  TURSO_AUTH_TOKEN: "",
   DATA_DIR: dir,
   PORT: String(port),
   ADMIN_EMAIL: "coach@example.com",
