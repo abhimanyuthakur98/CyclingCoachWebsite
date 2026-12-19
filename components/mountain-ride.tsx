@@ -8,6 +8,7 @@ function draw(
   h: number,
   time: number,
   travel: number,
+  boost: number,
 ) {
   const sin = Math.sin,
     cos = Math.cos;
@@ -74,10 +75,16 @@ function draw(
   const mountains = tint([31, 46, 89], [75, 141, 172], [167, 88, 110]);
   const shade = tint([17, 29, 68], [38, 95, 137], [102, 65, 104]);
   const snow = tint([108, 142, 185], [232, 249, 248], [255, 206, 175]);
-  for (let i = -1; i < 6; i++) {
-    const x = w * (0.19 * i + 0.105),
+  const spacing = Math.max(138, w * 0.21),
+    offset = travel * 0.075;
+  for (
+    let i = Math.floor(offset / spacing) - 2;
+    i <= Math.ceil((offset + w) / spacing) + 2;
+    i++
+  ) {
+    const x = i * spacing - offset,
       y = h * (0.42 + 0.085 * sin(i * 5) + 0.026 * cos(i * 13)),
-      b = w * 0.235;
+      b = spacing * 1.22;
     poly(
       mountains,
       x - b,
@@ -122,26 +129,32 @@ function draw(
       y + h * 0.092,
     );
   }
-  const base = h - 92,
-    rise = Math.min(95, w * 0.09);
+  const base = h - 66,
+    rise = Math.min(76, w * 0.08);
   const road = (x: number) =>
-    base - (rise * x) / w + 10 * sin((x / w) * tau * 1.3);
+    base -
+    (rise * x) / w +
+    9 * sin((x + travel) / 105) +
+    4 * sin((x + travel) / 58);
   for (let layer = 0; layer < 3; layer++) {
     const color = [
       tint([19, 36, 69], [44, 117, 135], [93, 67, 97]),
       tint([11, 26, 55], [24, 85, 102], [63, 52, 83]),
       "#09253a",
     ][layer];
+    const scroll = travel * [0.18, 0.38, 0.68][layer];
     const ridge = (x: number) =>
-      road(x) -
-      (2 - layer) * h * 0.075 -
-      15 +
-      sin((x / w) * 9 + layer * 3) * 16;
-    const points = [0, h];
-    for (let x = 0; x <= w + 6; x += 6) {
-      const y = ridge(x);
+      base -
+      (rise * x) / w -
+      (2 - layer) * h * 0.083 -
+      18 +
+      sin((x + scroll) / 135 + layer * 3) * 18;
+    const points = [-40, h];
+    for (let i = Math.floor(scroll / 9) - 4; i <= (scroll + w + 40) / 9; i++) {
+      const x = i * 9 - scroll,
+        y = ridge(x);
       points.push(x, y);
-      const size = (9 + 18 * (1 + sin(x * 17))) * (layer + 1) * 0.49;
+      const size = (9 + 18 * (1 + sin(i * 17))) * (layer + 1) * 0.49;
       poly(color, x - size * 0.24, y + 5, x, y - size, x + size * 0.24, y + 5);
     }
     poly(color, ...points, w, h);
@@ -151,8 +164,13 @@ function draw(
   poly("#081a2b", ...path, w, h, 0, h);
   line(tint([78, 94, 118], [195, 164, 121], [199, 120, 88]), 13, ...path);
   line("#ffe3ac88", 2, ...path);
-  const scale = Math.min(1.22, w / 420, h / 550),
-    x = travel * (w + 160 * scale) - 80 * scale;
+  for (let i = Math.floor(travel / 42); i < (travel + w + 42) / 42; i++) {
+    const px = i * 42 - travel;
+    line("#ffe5b4aa", 2, px, road(px) + 3, px + 10, road(px + 10) + 3);
+    dot(px, road(px) + 22 + 8 * sin(i * 33), 2, "#345066");
+  }
+  const scale = Math.min(1.52, w / 335, h / 470),
+    x = w * (w < 760 ? 0.54 : 0.72) + boost * scale * 18;
   c.save();
   c.translate(x, road(x));
   c.rotate(Math.atan((road(x + 1) - road(x - 1)) / 2));
@@ -160,9 +178,18 @@ function draw(
   c.translate(0, -24);
   c.lineCap = "round";
   c.lineJoin = "round";
-  const spin = x / (24 * scale),
-    a = spin * 0.52,
+  const spin = travel / (24 * scale),
+    a = spin * 0.85,
     ink = "#061421";
+  if (boost > 0.01) {
+    c.globalAlpha = boost * 0.78;
+    for (let i = 0; i < 9; i++) {
+      const d = (travel * 0.8 + i * 21) % 105;
+      const y = -12 - i * 6;
+      line("#effbff", 1.5, -48 - d, y, -48 - d - 18 * boost, y);
+    }
+    c.globalAlpha = 1;
+  }
   for (const hub of [-35, 35]) {
     dot(hub, 0, 24, "#10243c33");
     for (let j = 0; j < 12; j++) {
@@ -222,10 +249,9 @@ function draw(
 }
 
 export function MountainRide() {
-  const canvas = useRef<HTMLCanvasElement>(null),
-    clock = useRef<HTMLInputElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const [paused, setPaused] = useState(false);
-  const state = useRef({ time: 0.39, travel: 0.69 });
+  const state = useRef({ time: 0.39, travel: 0, boost: 0 });
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const reduce = () => setPaused(motion.matches);
@@ -236,7 +262,6 @@ export function MountainRide() {
   useEffect(() => {
     const el = canvas.current!,
       ctx = el.getContext("2d")!,
-      slider = clock.current!,
       s = state.current;
     let frame = 0,
       last = 0,
@@ -254,19 +279,36 @@ export function MountainRide() {
         el.height = Math.round(h * ratio);
       }
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      draw(ctx, w, h, s.time, s.travel);
-      slider.value = String(Math.round(s.time * 1440));
-      slider.setAttribute(
-        "aria-valuetext",
-        new Date(s.time * 86400000).toISOString().slice(11, 16),
-      );
+      draw(ctx, w, h, s.time, s.travel, s.boost);
     }
+    const hero = el.parentElement!;
+    let hover = false,
+      boostUntil = 0;
+    function enter(e: PointerEvent) {
+      hover = e.pointerType === "mouse";
+    }
+    function leave() {
+      hover = false;
+    }
+    function tap(e: PointerEvent) {
+      if (
+        e.pointerType !== "mouse" &&
+        !(e.target as Element).closest("a,button")
+      )
+        boostUntil = performance.now() + 2400;
+    }
+    hero.addEventListener("pointerenter", enter);
+    hero.addEventListener("pointerleave", leave);
+    hero.addEventListener("pointerup", tap);
     function tick(now: number) {
       if (now - last >= 32) {
         const dt = Math.min(60, now - last);
         last = now;
         s.time = (s.time + dt / 32000) % 1;
-        s.travel = (s.travel + dt / 14500) % 1;
+        s.boost +=
+          ((hover || now < boostUntil ? 1 : 0) - s.boost) *
+          (1 - Math.exp(-dt / 280));
+        s.travel += dt * 0.14 * (1 + s.boost * 1.35);
         paint();
       }
       frame = requestAnimationFrame(tick);
@@ -283,18 +325,15 @@ export function MountainRide() {
     observer.observe(el);
     const resize = new ResizeObserver(paint);
     resize.observe(el);
-    function scrub() {
-      s.time = Number(slider.value) / 1440;
-      paint();
-    }
-    slider.addEventListener("input", scrub);
     document.addEventListener("visibilitychange", sync);
     paint();
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
       resize.disconnect();
-      slider.removeEventListener("input", scrub);
+      hero.removeEventListener("pointerenter", enter);
+      hero.removeEventListener("pointerleave", leave);
+      hero.removeEventListener("pointerup", tap);
       document.removeEventListener("visibilitychange", sync);
     };
   }, [paused]);
@@ -314,19 +353,6 @@ export function MountainRide() {
         >
           {paused ? "▶" : "Ⅱ"}
         </button>
-        <span aria-hidden="true">☾</span>
-        <span className="ride-noon" aria-hidden="true">
-          ☀
-        </span>
-        <input
-          ref={clock}
-          type="range"
-          min="0"
-          max="1440"
-          defaultValue="562"
-          aria-label="Time of day"
-        />
-        <span aria-hidden="true">☾</span>
       </div>
     </>
   );

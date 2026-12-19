@@ -1463,65 +1463,122 @@ dialog .close {
   height: 100%;
   z-index: -2;
 }
+
 .ride-controls {
   position: absolute;
-  bottom: 15px;
-  right: 26px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: white;
-  background: #06172bd9;
-  border: 1px solid #ffffff40;
-  border-radius: 40px;
-  padding: 4px 16px 4px 5px;
-  font: 20px/1 sans-serif;
+  bottom: 12px;
+  right: 16px;
+  z-index: 1;
 }
 .ride-controls button {
-  background: #ffffff20;
-  color: white;
-  border: 0;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  width: 38px;
-  height: 38px;
+  background: #07192dbb;
+  border: 1px solid #ffffff65;
+  color: white;
   cursor: pointer;
-  font: bold 15px sans-serif;
+  font: bold 16px sans-serif;
 }
-.ride-controls input {
-  width: 160px;
-  height: 30px;
-  cursor: ew-resize;
-  accent-color: #ffca58;
-  margin: 0;
-  padding: 0;
-}
-.ride-controls .ride-noon {
-  position: absolute;
-  left: calc(50% + 20px);
-  top: -20px;
-  color: #ffe296;
-  font-size: 16px;
+.ride-controls button:hover {
+  background: #1459e6;
 }
 .hero-note {
   text-shadow: 0 1px 5px #06172b;
 }
+.hero {
+  padding-bottom: 210px;
+}
+.hero::before {
+  background: linear-gradient(90deg, #041832e8, transparent 70%);
+  mask-image: linear-gradient(
+    black calc(100% - 210px),
+    transparent calc(100% - 100px)
+  );
+}
+:root .service-notice {
+  background: #edf4ff;
+  color: #254775;
+  font-size: 13px;
+  padding: 9px 16px;
+  margin-bottom: 12px;
+}
+#landing section[id] {
+  scroll-margin-top: 24px;
+}
+summary {
+  min-height: 48px;
+  cursor: pointer;
+}
+.plan-card a.button {
+  text-align: center;
+}
+@media (max-width: 1000px) {
+  header nav {
+    gap: 14px;
+  }
+}
 @media (max-width: 850px) {
   .hero {
-    padding-bottom: 230px;
+    padding-bottom: 235px;
   }
   .hero::before {
-    background: linear-gradient(90deg, #041832e6, #04183266);
+    background: linear-gradient(100deg, #041832e8, #04183255);
     mask-image: linear-gradient(
-      black calc(100% - 230px),
-      transparent calc(100% - 155px)
+      black calc(100% - 235px),
+      transparent calc(100% - 160px)
     );
   }
-  .ride-controls {
-    right: 50%;
-    transform: translateX(50%);
-    gap: 8px;
+  .hero-copy {
+    margin-top: 27px;
   }
-  .ride-controls input {
-    width: min(40vw, 160px);
+  .hero h1 {
+    font-size: clamp(48px, 14vw, 86px);
+  }
+  .hero-actions {
+    margin-top: 18px;
+  }
+  .hero-actions .quiet-link {
+    min-height: 44px;
+  }
+  .ride-controls {
+    right: 9px;
+    bottom: 8px;
+  }
+  .section-heading,
+  .plans-grid,
+  .coach-section,
+  .faq-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header nav a {
+    min-height: 44px;
+  }
+  .plan-card .button {
+    width: 100%;
+  }
+}
+@media (max-width: 480px) {
+  .hero {
+    padding-bottom: 197px;
+  }
+  .hero::before {
+    mask-image: linear-gradient(
+      black calc(100% - 196px),
+      transparent calc(100% - 127px)
+    );
+  }
+  .hero-copy p {
+    font-size: 15px;
+  }
+  .hero-actions {
+    gap: 4px;
+  }
+  .disciplines {
+    gap: 10px;
+    padding: 20px 12px;
+  }
+  .disciplines > span:first-child {
+    display: none;
   }
 }

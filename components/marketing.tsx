@@ -93,7 +93,7 @@ export function Marketing({ plans }: { plans: Plan[] }) {
         <div className="section-heading">
           <div>
             <span className="eyebrow">YOUR GOALS. YOUR STARTING LINE.</span>
-            <h2>Make your next move.</h2>
+            <h2>Compare coaching plans.</h2>
           </div>
           <p>
             Find the support that fits your ride.
@@ -102,8 +102,7 @@ export function Marketing({ plans }: { plans: Plan[] }) {
           </p>
         </div>
         <p className="preview-note">
-          Local preview · Sample packages and pricing for review. No payment is
-          collected.
+          Sample plans and prices. No payment is collected.
         </p>
         <PlanGrid plans={plans} />
       </section>
@@ -128,17 +127,14 @@ export function Marketing({ plans }: { plans: Plan[] }) {
             specific event, share your goals with Ashish and explore what
             coaching could look like for you.
           </p>
-          <p className="muted">
-            Coach biography, qualifications, and a personal photograph will be
-            added following Ashish’s review.
-          </p>
+
           <JourneyButton>Connect with Ashish</JourneyButton>
         </div>
       </section>
-      <section className="section faq-section">
+      <section id="faq" className="section faq-section">
         <div>
           <span className="eyebrow">BEFORE YOU CLIP IN</span>
-          <h2>A few good questions.</h2>
+          <h2>Common questions.</h2>
         </div>
         <div>
           <details>
@@ -149,7 +145,7 @@ export function Marketing({ plans }: { plans: Plan[] }) {
             </p>
           </details>
           <details>
-            <summary>What happens when I select a plan?</summary>
+            <summary>How do coaching requests work?</summary>
             <p>
               Create your rider account and send a plan request. Ashish reviews
               it and can discuss the details with you through your dashboard.
@@ -161,16 +157,14 @@ export function Marketing({ plans }: { plans: Plan[] }) {
             <p>
               Your rider dashboard includes a private message thread with
               Ashish. Your conversation refreshes automatically while the page
-              is open. Email notifications are not enabled in this local
-              version.
+              is open.
             </p>
           </details>
           <details>
             <summary>Are these the final packages?</summary>
             <p>
-              No. These are sample packages for customer review. Ashish can
-              change prices, features, and availability from the coach
-              workspace.
+              These are examples. Pricing and availability will be confirmed
+              before you start coaching.
             </p>
           </details>
         </div>

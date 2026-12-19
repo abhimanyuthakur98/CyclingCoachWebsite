@@ -15,7 +15,7 @@ export function Brand() {
   );
 }
 export function Header() {
-  const { user, openAuth, logout, notify } = useApp();
+  const { accountsAvailable, user, openAuth, logout, notify } = useApp();
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false);
   return (
@@ -41,46 +41,49 @@ export function Header() {
           ["approach", "The approach"],
           ["plans", "Coaching plans"],
           ["coach", "Your coach"],
+          ["faq", "FAQs"],
         ].map(([id, text]) => (
           <Link href={"/#" + id} key={id} onClick={() => setOpen(false)}>
             {text}
           </Link>
         ))}
       </nav>
-      <div id="account-nav">
-        {user ? (
-          <>
-            <button
-              className="text-button"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  await logout();
-                } catch (e) {
-                  notify((e as Error).message);
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              Log out
-            </button>
-            <Link className="button small" href="/dashboard">
-              {user.role === "admin" ? "Coach workspace" : "My rider space"}
-            </Link>
-          </>
-        ) : (
-          <>
-            <button className="text-button" onClick={() => openAuth("login")}>
-              Log in
-            </button>
-            <button className="button small" onClick={() => openAuth()}>
-              Start your journey
-            </button>
-          </>
-        )}
-      </div>
+      {accountsAvailable && (
+        <div id="account-nav">
+          {user ? (
+            <>
+              <button
+                className="text-button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    await logout();
+                  } catch (e) {
+                    notify((e as Error).message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Log out
+              </button>
+              <Link className="button small" href="/dashboard">
+                {user.role === "admin" ? "Coach workspace" : "My rider space"}
+              </Link>
+            </>
+          ) : (
+            <>
+              <button className="text-button" onClick={() => openAuth("login")}>
+                Log in
+              </button>
+              <button className="button small" onClick={() => openAuth()}>
+                Start your journey
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </header>
   );
 }

@@ -15,6 +15,7 @@ import { api } from "@/lib/client";
 import type { User } from "@/lib/types";
 const AuthDialog = dynamic(() => import("./auth-dialog"));
 type Context = {
+  accountsAvailable: boolean;
   user: User | null;
   openAuth: (mode?: "login" | "signup", plan?: number) => void;
   choosePlan: (id: number) => Promise<void>;
@@ -148,6 +149,7 @@ export function AppProvider({
     >
       <AppContext.Provider
         value={{
+          accountsAvailable,
           user,
           choosePlan,
           notify,

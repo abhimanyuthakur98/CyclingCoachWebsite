@@ -50,8 +50,7 @@ export default async function RootLayout({
           <main id="main">
             {!databaseConfigured() && (
               <p className="service-notice" role="status">
-                Preview: accounts, coaching requests, and messaging are not
-                available yet.
+                Preview: accounts and coaching requests are coming soon.
               </p>
             )}
             {children}

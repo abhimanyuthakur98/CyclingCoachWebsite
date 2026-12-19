@@ -10,8 +10,14 @@ export function JourneyButton({
   children: ReactNode;
   className?: string;
 }) {
-  const { user, openAuth } = useApp();
+  const { accountsAvailable, user, openAuth } = useApp();
   const router = useRouter();
+  if (!accountsAvailable)
+    return (
+      <a className={className} href="#plans">
+        Compare plans
+      </a>
+    );
   return (
     <button
       className={className}
@@ -30,7 +36,7 @@ export function PlanCard({
   index?: number;
   onEdit?: (plan: Plan) => void;
 }) {
-  const { choosePlan, notify } = useApp();
+  const { accountsAvailable, choosePlan, notify } = useApp();
   const [busy, setBusy] = useState(false);
   async function select() {
     if (onEdit) {
@@ -63,17 +69,26 @@ export function PlanCard({
           <li key={i}>{f}</li>
         ))}
       </ul>
-      <button
-        className={"button " + (index === 1 ? "white" : "outline")}
-        disabled={busy}
-        onClick={select}
-      >
-        {busy
-          ? "Sending request…"
-          : onEdit
-            ? "Edit package"
-            : "Choose " + plan.name}
-      </button>
+      {!accountsAvailable && !onEdit ? (
+        <a
+          className={"button " + (index === 1 ? "white" : "outline")}
+          href="#faq"
+        >
+          How coaching works
+        </a>
+      ) : (
+        <button
+          className={"button " + (index === 1 ? "white" : "outline")}
+          disabled={busy}
+          onClick={select}
+        >
+          {busy
+            ? "Sending request…"
+            : onEdit
+              ? "Edit package"
+              : "Choose " + plan.name}
+        </button>
+      )}
     </article>
   );
 }
