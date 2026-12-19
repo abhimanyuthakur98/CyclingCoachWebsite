@@ -84,7 +84,7 @@ test("rider and coach workflows, persistence, and access boundaries", async () =
     const html = await page.text();
     assert.match(html, /EVERY RIDE/);
     assert.match(html, /Foundation/);
-    assert.match(html, /_next\/image/);
+    assert.match(html, /Time of day/);
     const dashboard = await fetch(`http://127.0.0.1:${port}/dashboard`, {
       redirect: "manual",
     });

@@ -1,20 +1,11 @@
-import Image from "next/image";
-import hero from "../public/hero.jpg";
+import { MountainRide } from "./mountain-ride";
 import type { Plan } from "@/lib/types";
 import { PlanGrid, JourneyButton } from "./plans";
 export function Marketing({ plans }: { plans: Plan[] }) {
   return (
     <div id="landing">
       <section className="hero">
-        <Image
-          src={hero}
-          alt="Cyclists riding together on a tree-lined road"
-          fill
-          priority
-          sizes="(max-width: 1400px) 100vw, 1360px"
-          className="hero-image"
-          placeholder="blur"
-        />
+        <MountainRide />
         <div className="hero-top">
           <span className="eyebrow light">
             ASHISH SHERPA · CYCLING COACHING
@@ -45,26 +36,6 @@ export function Marketing({ plans }: { plans: Plan[] }) {
             </a>
           </div>
         </div>
-        <div className="hero-bottom">
-          <span>
-            BUILT AROUND YOU.
-            <br />
-            <strong>Not just your bike.</strong>
-          </span>
-          <div className="ride-card">
-            <span className="tiny">THE ROAD AHEAD</span>
-            <div className="ride-line">
-              <span>YOUR GOAL</span>
-              <svg viewBox="0 0 140 35" aria-hidden="true">
-                <path d="M0 30 20 25 32 28 47 16 62 20 79 8 95 15 112 2 140 5" />
-              </svg>
-              <strong>Your next level</strong>
-            </div>
-            <div className="ride-track"></div>
-            <small>Consistency meets possibility.</small>
-          </div>
-        </div>
-        <span className="photo-caption">THE CLIMB IS PART OF THE JOURNEY</span>
       </section>
       <div className="disciplines">
         <span>ONE RIDER. YOUR AMBITION.</span>

@@ -1444,3 +1444,84 @@ dialog .close {
   color: #563c00;
   font-size: 14px;
 }
+
+.hero {
+  padding-bottom: 265px;
+}
+.hero::before {
+  background: linear-gradient(90deg, #041832d9, transparent 72%) top / 100%
+    calc(100% - 245px) no-repeat;
+  mask-image: linear-gradient(
+    black calc(100% - 350px),
+    transparent calc(100% - 245px)
+  );
+}
+.mountain-ride {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.ride-controls {
+  position: absolute;
+  bottom: 15px;
+  right: 26px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: white;
+  background: #06172bd9;
+  border: 1px solid #ffffff40;
+  border-radius: 40px;
+  padding: 4px 16px 4px 5px;
+  font: 20px/1 sans-serif;
+}
+.ride-controls button {
+  background: #ffffff20;
+  color: white;
+  border: 0;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  cursor: pointer;
+  font: bold 15px sans-serif;
+}
+.ride-controls input {
+  width: 160px;
+  height: 30px;
+  cursor: ew-resize;
+  accent-color: #ffca58;
+  margin: 0;
+  padding: 0;
+}
+.ride-controls .ride-noon {
+  position: absolute;
+  left: calc(50% + 20px);
+  top: -20px;
+  color: #ffe296;
+  font-size: 16px;
+}
+.hero-note {
+  text-shadow: 0 1px 5px #06172b;
+}
+@media (max-width: 850px) {
+  .hero {
+    padding-bottom: 230px;
+  }
+  .hero::before {
+    background: linear-gradient(90deg, #041832e6, #04183266);
+    mask-image: linear-gradient(
+      black calc(100% - 230px),
+      transparent calc(100% - 155px)
+    );
+  }
+  .ride-controls {
+    right: 50%;
+    transform: translateX(50%);
+    gap: 8px;
+  }
+  .ride-controls input {
+    width: min(40vw, 160px);
+  }
+}
