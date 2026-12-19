@@ -23,7 +23,7 @@ export function Marketing({ plans }: { plans: Plan[] }) {
             <em>YOU.</em>
           </h1>
           <p>
-            Big goals. Everyday rides. A plan that connects them.
+            Big goals. Everyday rides. A plan that connects them.{" "}
             <br />
             Build your next chapter on the bike with Ashish Sherpa.
           </p>
